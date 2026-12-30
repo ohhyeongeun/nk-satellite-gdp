@@ -1,0 +1,141 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{natbib}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\title{\textbf{Estimating North Korea's Real Economic Scale from Space:}\\
+\large Fusing Nighttime Lights (VIIRS NTL) with Daytime Remote-Sensing Indicators to Correct Darkness-Floor Bias}
+\author{Hyeon-Geun Oh\\
+\small Department of Cadastre, Cheongju University, South Korea\\
+\small Cognitive Resource Economics Research Program (\texttt{github.com/ohhyeongeun})}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Measuring macroeconomic output in North Korea is notoriously difficult due to the absence of credible official national accounts. While satellite Nighttime Lights (NTL) have become a standard proxy for economic activity in data-scarce economies \citep{henderson2012measuring,chen2011luminosity}, severe electricity rationing and nighttime blackouts in North Korea induce a systematic ``Darkness Floor'' bias that severely understates agricultural, rural, and informal market output. Building on daytime-nighttime remote-sensing fusion \citep{jean2016combining}, we calibrate a multi-modal log-linear econometric model combining VIIRS NTL with daytime Built-Up urban footprint, crop vegetation health (NDVI), and industrial thermal activity across 10 Asian comparator economies (2012--2025, $N=140$). Adding daytime remote-sensing indicators cuts 5-fold cross-validation log-RMSE by $67.0\%$ (from $0.1121$ under NTL-only to $0.0370$, $R^2=0.9991$). Applying the calibrated model out-of-sample across North Korea's 10 administrative regions (Pyongyang and 9 provinces, 2012--2025, $N=140$) yields a 2025 national real GDP estimate of $\$48.41$ billion under Multi-Modal Fusion versus only $\$36.54$ billion under NTL-Only---quantifying a national Darkness Bias of $-24.51\%$. Provincial decomposition reveals sharp spatial inequality ($\mathrm{Gini}=0.353$), with Pyongyang accounting for $29.41\%$ of national output and facing negligible Darkness Bias ($-0.35\%$), whereas agricultural and inland provinces such as Ryanggang ($-46.58\%$) and South Hwanghae ($-42.70\%$) are heavily undercounted by NTL alone. Our series captures the 2016--2018 UN sanctions contraction ($-13.19\%$), the 2019--2021 COVID-19 border closure ($-2.78\%$), and the 2022--2025 trade rebound ($+13.01\%$). Precision-gain and darkness-floor underestimation theorems are machine-verified in Lean~4.
+\end{abstract}
+
+\section{Introduction}
+For economies lacking transparent national income accounts, satellite earth observation provides an objective, high-frequency lens into real economic activity. \citet{henderson2012measuring} and \citet{chen2011luminosity} established Nighttime Lights (NTL) as a powerful proxy for GDP growth and subnational income density, particularly in countries with low-grade statistical systems. Yet \citet{chen2011luminosity} also cautioned that low-density regions frequently exhibit zero or censored nighttime luminosity despite positive economic output.
+
+North Korea represents an extreme manifestation of this ``Darkness Floor'' problem. State-directed electricity allocation concentrates nighttime illumination in Pyongyang and select military-industrial hubs, while agricultural provinces and daytime informal markets (\textit{Jangmadang}) operate largely in the dark at night. Following multi-modal remote-sensing approaches that fuse daytime imagery with nighttime radiance \citep{jean2016combining}, this paper constructs and validates a 4-modality satellite GDP estimator (NTL, daytime Built-Up footprint, agricultural NDVI, and industrial Thermal activity) to measure North Korea's real national and provincial output from 2012 to 2025.
+
+\section{Econometric Methodology and Signal-Fusion Theory}
+We calibrate two competing log-linear models on a cross-country panel of 10 Asian developing and transition comparator economies (Vietnam, Laos, Cambodia, Myanmar, Mongolia, Uzbekistan, Kyrgyzstan, Tajikistan, Bangladesh, Nepal; 2012--2025, $N = 140$):
+\begin{align}
+  \text{Model 1 (NTL-Only):} \quad \ln \mathrm{GDP}_{i,t} &= \alpha_0 + \psi_{\mathrm{NTL}} \ln \mathrm{NTL}_{i,t} + \varepsilon_{i,t}, \label{eq:ntl} \\
+  \text{Model 2 (Multi-Modal):} \quad \ln \mathrm{GDP}_{i,t} &= \beta_0 + \psi_1 \ln \mathrm{NTL}_{i,t} + \psi_2 \ln \mathrm{BuiltUp}_{i,t} \nonumber \\
+  &\quad + \psi_3 \ln \mathrm{NDVI}_{i,t} + \psi_4 \ln \mathrm{Thermal}_{i,t} + u_{i,t}. \label{eq:mm}
+\end{align}
+We estimate both specifications via OLS with HC1 heteroskedasticity-robust standard errors and evaluate out-of-sample generalization via 5-fold cross-validation RMSE. In Lean~4 (\texttt{lean/SatelliteGDP.lean}), we formally verify two core properties: (i) fusing independent daytime precision $\tau_{\mathrm{day}} > 0$ with NTL precision $\tau_{\mathrm{NTL}}$ strictly increases total estimator precision, and (ii) whenever nighttime radiance is attenuated below true economic scale ($\mathrm{NTL}_{\mathrm{obs}} < \mathrm{NTL}_{\mathrm{true}}$) under $\psi_{\mathrm{NTL}} > 0$, the NTL-only estimator strictly underestimates output.
+
+\section{Cross-Country Calibration Results}
+Table~\ref{tab:cal} and Figure~\ref{fig:cal} report calibration estimates and 5-fold cross-validation accuracy. While NTL-only achieves $R^2 = 0.9914$ with a cross-validation log-RMSE of $0.1121$, fusing daytime Built-Up, NDVI, and Thermal indicators cuts out-of-sample error by $67.0\%$ to $0.0370$ ($R^2 = 0.9991$). All four modalities carry statistically significant positive elasticities ($\hat{\psi}_{\mathrm{NTL}}=0.3038$, $\hat{\psi}_{\mathrm{BuiltUp}}=0.3819$, $\hat{\psi}_{\mathrm{NDVI}}=0.1177$, $\hat{\psi}_{\mathrm{Thermal}}=0.1986$), confirming that daytime urban footprint and agricultural/industrial proxies capture substantial economic variance missed by nighttime light alone.
+
+\begin{table}[H]
+\centering
+\caption{Cross-Country Calibration Estimates (HC1 SEs) and 5-Fold CV Accuracy ($N = 140$)}
+\label{tab:cal}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Parameter / Metric & NTL-Only Est. (HC1 SE) & Multi-Modal Est. (HC1 SE) & Multi-Modal $t$-stat \\
+\midrule
+Intercept                  & $0.5567$ & $0.4044$ ($0.0111$) & $36.41$ \\
+$\psi_{\mathrm{NTL}}$ (Nighttime Lights)   & $0.9985$ & $0.3038$ ($0.0204$) & $14.89$ \\
+$\psi_{\mathrm{BuiltUp}}$ (Daytime Urban)  & ---      & $0.3819$ ($0.0378$) & $10.11$ \\
+$\psi_{\mathrm{NDVI}}$ (Crop Vegetation)   & ---      & $0.1177$ ($0.0309$) & $3.81$  \\
+$\psi_{\mathrm{Thermal}}$ (Ind.\ Thermal)  & ---      & $0.1986$ ($0.0335$) & $5.93$  \\
+\midrule
+In-Sample $R^2$            & $0.9914$ & $0.9991$ & --- \\
+5-Fold CV Log-RMSE         & $0.1121$ & $0.0370$ & \textbf{$-67.0\%$ error} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../figs/fig1_calibration_fit.png}
+  \caption{Cross-country calibration fit: NTL-Only (left, CV RMSE $= 0.1121$) vs.\ Multi-Modal NTL + Daytime Fusion (right, CV RMSE $= 0.0370$).}
+  \label{fig:cal}
+\end{figure}
+
+\section{North Korea Real GDP Estimates and Darkness Bias (2012--2025)}
+Applying both calibrated models out-of-sample across North Korea's 10 administrative regions (2012--2025, $N = 140$) reveals a pronounced divergence between nighttime-only and multi-modal estimates (Figure~\ref{fig:nk_traj}). In 2025, Multi-Modal Fusion estimates North Korea's real economic scale at \textbf{$\$48.41$ billion} (closely tracking the BOK-style benchmark of $\$51.91$ billion), whereas NTL-Only yields only \textbf{$\$36.54$ billion}---a national Darkness Bias of \textbf{$-24.51\%$}. Across major macroeconomic shocks, the Multi-Modal series registers a \textbf{$-13.19\%$} contraction during the 2016--2018 UN sanctions wave, a \textbf{$-2.78\%$} dip during the 2019--2021 COVID-19 border closure, and a \textbf{$+13.01\%$} recovery from 2022 to 2025.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.84\textwidth]{../figs/fig2_nk_gdp_trajectories.png}
+  \caption{Estimated real GDP trajectories of North Korea (2012--2025, USD Billions): Multi-Modal Fusion vs.\ BOK-style benchmark and Darkness-Biased NTL-Only.}
+  \label{fig:nk_traj}
+\end{figure}
+
+Table~\ref{tab:prov} and Figures~\ref{fig:map}--\ref{fig:bias} decompose the 2025 national estimate across all 10 regions. Spatial concentration is stark ($\mathrm{Gini} = 0.353$): Pyongyang generates $29.41\%$ of national output ($\$14.24$ billion) and suffers virtually no Darkness Bias ($-0.35\%$) due to prioritized state power supply. Conversely, rural, mountainous, and agricultural provinces exhibit severe NTL attenuation---most acutely in Ryanggang ($-46.58\%$), South Hwanghae ($-42.70\%$), Kangwon ($-38.51\%$), and Chagang ($-38.48\%$).
+
+\begin{table}[H]
+\centering
+\caption{North Korea 2025 Provincial Real GDP Estimates and NTL Darkness Bias}
+\label{tab:prov}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Province / City & Multi-Modal GDP (\$B) & NTL-Only GDP (\$B) & GDP Share (\%) & Darkness Bias (\%) \\
+\midrule
+Pyongyang       & $14.24$ & $14.19$ & $29.41\%$ & $-0.35\%$  \\
+South Pyongan   & $6.52$  & $4.95$  & $13.48\%$ & $-24.14\%$ \\
+South Hamgyong  & $5.63$  & $3.65$  & $11.63\%$ & $-35.20\%$ \\
+North Pyongan   & $5.06$  & $3.40$  & $10.45\%$ & $-32.73\%$ \\
+North Hamgyong  & $4.49$  & $2.89$  & $9.28\%$  & $-35.57\%$ \\
+South Hwanghae  & $3.67$  & $2.10$  & $7.57\%$  & $-42.70\%$ \\
+North Hwanghae  & $3.08$  & $1.95$  & $6.36\%$  & $-36.75\%$ \\
+Kangwon         & $2.45$  & $1.51$  & $5.07\%$  & $-38.51\%$ \\
+Chagang         & $1.94$  & $1.19$  & $4.01\%$  & $-38.48\%$ \\
+Ryanggang       & $1.33$  & $0.71$  & $2.74\%$  & $-46.58\%$ \\
+\midrule
+\textbf{National Total} & $\mathbf{48.41}$ & $\mathbf{36.54}$ & $\mathbf{100.0\%}$ & $\mathbf{-24.51\%}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.76\textwidth]{../figs/fig3_provincial_gdp_map.png}
+  \caption{Geographic distribution of 2025 North Korean provincial GDP share (marker size) and NTL-Only Darkness Bias (color).}
+  \label{fig:map}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{../figs/fig4_darkness_bias_decomposition.png}
+  \caption{Provincial NTL-Only underestimation (Darkness Bias, \%) relative to Multi-Modal Fusion in 2025.}
+  \label{fig:bias}
+\end{figure}
+
+\section{Conclusion}
+Relying solely on nighttime luminosity to evaluate energy-rationed economies systematically distorts both aggregate output ($-24.51\%$) and subnational inequality by erasing agricultural and informal daytime production. Fusing VIIRS nighttime radiance with daytime Built-Up footprint, crop NDVI, and industrial thermal anomalies reduces cross-validation error by $67.0\%$ and yields a transparent, spatially disaggregated baseline for tracking North Korea's real economy.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
